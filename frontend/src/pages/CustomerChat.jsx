@@ -149,9 +149,147 @@ export default function CustomerChat() {
       .replace(/<scratchpad>[\s\S]*?<\/scratchpad>/gi, "")
       .replace(/<scratchpad>[\s\S]*/gi, "")
       .replace(/<\/?scratchpad>/gi, "")
-      .replace(/\*{3,}/g, "")
-      .replace(/^\s*\*\s*\*\*(.*?)\*\*:/gm, "• $1:")
-      .replace(/\*\*(.*?)\*\*/g, "$1");
+      .replace(/\*{3,}/g, "");
+  }
+
+  function renderInlineFormatting(text) {
+    // Parse inline **bold**, `code`, and [label](url) or bare https:// links
+    const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s)]+)/g;
+    const parts = [];
+    let lastIdx = 0;
+    let match;
+
+    while ((match = tokenRegex.exec(text)) !== null) {
+      if (match.index > lastIdx) {
+        parts.push(text.slice(lastIdx, match.index));
+      }
+      const token = match[0];
+      if (token.startsWith("**") && token.endsWith("**")) {
+        parts.push(<strong key={match.index}>{token.slice(2, -2)}</strong>);
+      } else if (token.startsWith("`") && token.endsWith("`")) {
+        parts.push(<code key={match.index} className="nova-inline-code">{token.slice(1, -1)}</code>);
+      } else if (token.startsWith("[")) {
+        const linkMatch = token.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+        if (linkMatch) {
+          parts.push(
+            <a
+              key={match.index}
+              href={linkMatch[2]}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nova-md-link"
+            >
+              {linkMatch[1]}
+            </a>
+          );
+        } else {
+          parts.push(token);
+        }
+      } else {
+        parts.push(
+          <a
+            key={match.index}
+            href={token}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="nova-md-link"
+          >
+            {token}
+          </a>
+        );
+      }
+      lastIdx = tokenRegex.lastIndex;
+    }
+
+    if (lastIdx < text.length) {
+      parts.push(text.slice(lastIdx));
+    }
+    return parts.length > 0 ? parts : text;
+  }
+
+  function renderFormattedContent(raw) {
+    const clean = formatCleanText(raw);
+    const lines = clean.split("\n");
+    const blocks = [];
+    let listItems = [];
+    let listType = null; // "ul" | "ol"
+
+    function flushList(keyPrefix) {
+      if (listItems.length === 0) return;
+      if (listType === "ol") {
+        blocks.push(
+          <ol key={`${keyPrefix}-ol`} className="nova-md-list nova-md-ol">
+            {listItems.map((item, idx) => (
+              <li key={idx}>{renderInlineFormatting(item)}</li>
+            ))}
+          </ol>
+        );
+      } else {
+        blocks.push(
+          <ul key={`${keyPrefix}-ul`} className="nova-md-list nova-md-ul">
+            {listItems.map((item, idx) => (
+              <li key={idx}>{renderInlineFormatting(item)}</li>
+            ))}
+          </ul>
+        );
+      }
+      listItems = [];
+      listType = null;
+    }
+
+    lines.forEach((rawLine, idx) => {
+      const line = rawLine.trimEnd();
+      const trimmed = line.trim();
+
+      if (!trimmed) {
+        flushList(`l${idx}`);
+        return;
+      }
+
+      // Headings (###, ##, #)
+      const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+      if (headingMatch) {
+        flushList(`l${idx}`);
+        const level = headingMatch[1].length;
+        blocks.push(
+          level === 1 ? (
+            <h4 key={`h-${idx}`} className="nova-md-h1">
+              {renderInlineFormatting(headingMatch[2])}
+            </h4>
+          ) : (
+            <h5 key={`h-${idx}`} className="nova-md-h2">
+              {renderInlineFormatting(headingMatch[2])}
+            </h5>
+          )
+        );
+        return;
+      }
+
+      // Bullet list (- , * , • )
+      const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+      if (ulMatch) {
+        if (listType === "ol") flushList(`l${idx}`);
+        listType = "ul";
+        listItems.push(ulMatch[1]);
+        return;
+      }
+
+      // Numbered list (1. , 2. )
+      const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+      if (olMatch) {
+        if (listType === "ul") flushList(`l${idx}`);
+        listType = "ol";
+        listItems.push(olMatch[1]);
+        return;
+      }
+
+      // Regular paragraph
+      flushList(`l${idx}`);
+      blocks.push(<p key={`p-${idx}`}>{renderInlineFormatting(trimmed)}</p>);
+    });
+
+    flushList("end");
+    return blocks;
   }
 
   function handleStopGeneration() {
@@ -507,14 +645,14 @@ export default function CustomerChat() {
       <div className="nova-wave-top" aria-hidden="true" />
       <div className="nova-wave-bottom" aria-hidden="true" />
 
-      {/* Top Header matching ChatNova design */}
+      {/* Top Header */}
       <div className="chat-header nova-header">
         <div className="nova-header-left">
           <ChatNovaAvatar size={46} showStatus />
           <div className="chat-header-info">
-            <h2>ChatNova</h2>
+            <h2>SupportAI</h2>
             <p className="nova-subtitle">
-              Always here to help <span className="nova-heart">💜</span>
+              Online · Always here to help <span className="nova-heart">💜</span>
             </p>
           </div>
         </div>
@@ -608,15 +746,13 @@ export default function CustomerChat() {
                   {/* Message Body */}
                   <div className="bubble-text">
                     {isThinking ? (
-                      <div className="nova-typing-dots" aria-label="ChatNova is typing">
+                      <div className="nova-typing-dots" aria-label="SupportAI is typing">
                         <span className="nova-dot" />
                         <span className="nova-dot" />
                         <span className="nova-dot" />
                       </div>
                     ) : (
-                      cleanText.split("\n").map((line, lidx) => (
-                        <p key={lidx}>{line}</p>
-                      ))
+                      renderFormattedContent(msg.content)
                     )}
                     {msg.isStreaming && loading && msg.content && (
                       <span className="streaming-cursor nova-cursor">|</span>

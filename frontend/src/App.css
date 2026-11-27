@@ -1278,15 +1278,15 @@ body {
 @media (max-width: 768px) {
   /* Customer Layout & Topbar */
   .customer-shell {
-    min-height: 100vh;
-    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
 
   .customer-topbar {
-    padding: 10px 14px;
+    padding: 8px 14px;
     gap: 8px;
-    position: sticky;
-    top: 0;
+    flex-shrink: 0;
     z-index: 50;
   }
 
@@ -1325,9 +1325,10 @@ body {
   /* Fullscreen Native Mobile Chat Container */
   .customer-main {
     padding: 0;
-    height: calc(100vh - 54px);
-    height: calc(100dvh - 54px);
+    flex: 1;
+    min-height: 0;
     overflow: hidden;
+    display: flex;
   }
 
   .chat-page-container {
@@ -2441,15 +2442,175 @@ body {
   }
 }
 
-/* Mobile Responsive Adjustments for ChatNova */
+/* Mobile Menu for Admin Panel & Auth (hidden on desktop) */
+.mobile-menu-wrapper {
+  display: none;
+  position: relative;
+}
+
+.mobile-menu-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #475569;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mobile-menu-dropdown {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  min-width: 170px;
+  background-color: #ffffff;
+  border: 1px solid #ece7f8;
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 100;
+  animation: novaSlideDown 180ms ease;
+}
+
+.mobile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-menu-item:hover,
+.mobile-menu-item.active {
+  background-color: #f3e8ff;
+  color: #6d28d9;
+}
+
+.mobile-menu-logout {
+  color: #dc2626;
+}
+
+.mobile-menu-logout:hover {
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Structured Markdown inside Message Bubbles */
+.nova-chat-shell .bubble-text {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.nova-md-h1 {
+  font-size: 15.5px;
+  font-weight: 700;
+  margin: 6px 0 4px;
+  line-height: 1.35;
+}
+
+.nova-md-h2 {
+  font-size: 14.5px;
+  font-weight: 700;
+  margin: 6px 0 3px;
+  line-height: 1.35;
+}
+
+.nova-md-list {
+  margin: 4px 0 6px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.nova-inline-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background-color: rgba(109, 40, 217, 0.1);
+}
+
+.nova-bubble-user .nova-inline-code {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.nova-md-link {
+  color: #6d28d9;
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+.nova-dark .nova-md-link {
+  color: #c4b5fd;
+}
+
+.nova-bubble-user .nova-md-link {
+  color: #ffffff;
+}
+
+/* Ensure chips & composer never shrink or overflow */
+.nova-chips-bar {
+  flex-shrink: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.nova-chips-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.nova-chip {
+  flex: 0 0 auto;
+}
+
+.nova-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.nova-msg-col {
+  width: fit-content;
+  max-width: min(75%, 720px);
+}
+
+.nova-composer-wrap {
+  flex-shrink: 0;
+  padding: 10px 22px max(16px, env(safe-area-inset-bottom));
+}
+
+/* Mobile Responsive Adjustments for SupportAI / ChatNova */
 @media (max-width: 768px) {
   .nova-chat-shell {
     border-radius: 0;
     border: none;
+    height: 100%;
   }
 
   .nova-header {
     padding: 10px 14px;
+    flex-shrink: 0;
   }
 
   .nova-header-left h2 {
@@ -2459,6 +2620,11 @@ body {
   .nova-subtitle {
     display: flex !important;
     font-size: 11.5px;
+  }
+
+  .nova-chips-bar {
+    padding: 8px 12px;
+    gap: 8px;
   }
 
   .nova-messages {
@@ -2474,11 +2640,25 @@ body {
   }
 
   .nova-composer-wrap {
-    padding: 8px 12px 12px;
+    padding: 8px 12px max(10px, env(safe-area-inset-bottom));
   }
 
   .nova-validation-toast {
     margin: 0 12px 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .desktop-only-nav {
+    display: none !important;
+  }
+
+  .mobile-menu-wrapper {
+    display: inline-flex;
+  }
+
+  .nova-md-list {
+    font-size: 13.5px;
   }
 }
 
@@ -2498,7 +2678,8 @@ body {
   .nova-composer,
   .nova-send-btn,
   .nova-retry-btn,
-  .nova-offline-banner {
+  .nova-offline-banner,
+  .mobile-menu-dropdown {
     animation: none !important;
     transition: none !important;
   }
